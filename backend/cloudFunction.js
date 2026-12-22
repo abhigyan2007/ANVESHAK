@@ -121,6 +121,15 @@ export const ingestTelemetry = functions
       // 4. Update /latest
       await db.ref(`devices/${deviceId}/latest`).set(sanitizedPacket);
 
+      const result = {
+        success: true,
+        message: 'Telemetry successfully ingested via Cloud Function',
+        target: `/devices/${deviceId}/latest`,
+        timestamp: now,
+      };
+      // Verification packets exercise the listener without creating history or incidents.
+      if (isSimulated) return res.status(200).json(result);
+
       // 5. Append to /history with full normalization
       let gForce = null;
       if (ax !== null && ay !== null && az !== null) {
@@ -161,12 +170,7 @@ export const ingestTelemetry = functions
         });
       }
 
-      return res.status(200).json({
-        success: true,
-        message: 'Telemetry successfully ingested via Cloud Function',
-        target: `/devices/${deviceId}/latest`,
-        timestamp: now,
-      });
+      return res.status(200).json(result);
     } catch (err) {
       console.error('[CLOUD FUNCTION DB ERROR]', err);
       return res.status(500).json({ error: 'Database dispatch error: ' + err.message });

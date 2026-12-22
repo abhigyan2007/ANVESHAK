@@ -99,6 +99,7 @@ export const TelemetryProvider = ({ children }) => {
 
   // Latest Telemetry Packet - strictly null until authentic hardware data arrives
   const [latestPacket, setLatestPacket] = useState(null);
+  const [lastVerificationAt, setLastVerificationAt] = useState(null);
 
   // Rolling buffer for live charts - strictly populated by incoming hardware frames
   const [historyBuffer, setHistoryBuffer] = useState([]);
@@ -287,13 +288,21 @@ export const TelemetryProvider = ({ children }) => {
     if (!rawVal || typeof rawVal !== 'object' || Object.keys(rawVal).length === 0) return;
     const hwPacket = parseHardwarePacket(rawVal);
     setFirebaseConnected(true);
-    setLiveEmpty(false);
     setLiveError(null);
     setFirebaseError(null);
     setLiveLoading(false);
+
+    // A verification confirms delivery, not a hardware heartbeat.
+    if (hwPacket.isSimulated) {
+      if (!streamPaused) setLastVerificationAt(hwPacket.timestamp);
+      return;
+    }
+
+    setLiveEmpty(false);
     setLiveLastPacketTime(Date.now());
 
     if (!streamPaused) {
+      setLastVerificationAt(null);
       setLatestPacket(hwPacket);
       setHistoryBuffer((prev) => [...prev.slice(-29), hwPacket]);
       evaluateAlerts(hwPacket);
@@ -441,6 +450,7 @@ export const TelemetryProvider = ({ children }) => {
         mode,
         setMode,
         latestPacket,
+        lastVerificationAt,
         historyBuffer,
         alerts,
         thresholds,

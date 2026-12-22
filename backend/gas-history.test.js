@@ -68,3 +68,37 @@ test('raw source changes do not invent an MQ-4 spike from MQ-2 history', t => {
   assert.equal(next.gas.samples, 21);
   assert.equal(next.gas.spike, true);
 });
+
+test('a simulated baseline cannot trigger a spike on the first live reading', t => {
+  feedBaseline(t, { isSimulated: true, ...raw(400) });
+  const first = analysePacket({ device: 'A', ...raw(900) });
+  assert.deepEqual(first, analysePacket({ device: 'B', ...raw(900) }));
+  assert.equal(first.gas.samples, 1);
+  assert.equal(first.gas.spike, false);
+  assert.equal(first.gas.timeToDangerSec, null);
+
+  const simulated = analysePacket({ device: 'A', isSimulated: true, ...raw(900) });
+  assert.equal(simulated.gas.samples, 21);
+  assert.equal(simulated.gas.spike, true);
+  resetAiState();
+  assert.equal(analysePacket({ device: 'A', isSimulated: true, ...raw(900) }).gas.samples, 1);
+});
+
+test('a verification packet leaves the live trend and impact history intact', t => {
+  feedBaseline(t, raw(400));
+  const simulated = analysePacket({
+    device: 'A',
+    isSimulated: true,
+    ...raw(680),
+    mpu6050: { accel: { x: 2, y: 0, z: 0 } },
+    fallEvent: { id: 1, peakG: 4, minG: 0, tiltDeg: 90, stillRatio: 1 },
+  });
+  assert.equal(simulated.gas.samples, 1);
+  assert.equal(simulated.fall.lastImpactScore, 1);
+
+  const live = analysePacket({ device: 'A', ...raw(900) });
+  assert.equal(live.gas.samples, 21);
+  assert.equal(live.gas.spike, true);
+  assert.equal(live.stillSeconds, 20);
+  assert.equal(live.fall.lastImpactScore, null);
+});

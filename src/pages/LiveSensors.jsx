@@ -47,6 +47,7 @@ import { writeTestTelemetryPacket } from '../services/firebase';
 export const LiveSensors = () => {
   const {
     latestPacket,
+    lastVerificationAt,
     historyBuffer,
     thresholds,
     alerts,
@@ -119,6 +120,7 @@ export const LiveSensors = () => {
         },
         body: JSON.stringify({
           device: 'ANVESHAK-ESP32-01',
+          isSimulated: true,
           mq2: { rawAdc: 680, voltage: 0.55 },
           mpu6050: {
             accel: { x: 0.04, y: -0.03, z: 0.98 },
@@ -169,18 +171,16 @@ export const LiveSensors = () => {
       <section className="p-4 lg:p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-3.5 border-b border-slate-200">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-xl lg:text-2xl font-black text-slate-900 tracking-tight">
                 Live Safety Monitoring
               </h1>
-              <Badge variant={overallStatus.level} size="sm">
-                {overallStatus.status.toUpperCase()}
-              </Badge>
-              {latestPacket?.isSimulated || latestPacket?.source === 'test-packet' ? (
-                <Badge variant="warning" size="xs">
-                  TEST PACKET (SIMULATED)
+              {overallStatus.status !== 'Waiting for Data' && (
+                <Badge variant={overallStatus.level} size="sm">
+                  {overallStatus.status.toUpperCase()}
                 </Badge>
-              ) : isConnected ? (
+              )}
+              {isConnected ? (
                 <Badge variant="clean" size="xs">
                   REAL HARDWARE FEED
                 </Badge>
@@ -194,9 +194,11 @@ export const LiveSensors = () => {
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-slate-500 mt-1 font-sans">
-              {overallStatus.label}
-            </p>
+            {overallStatus.status !== 'Waiting for Data' && (
+              <p className="text-xs text-slate-500 mt-1 font-sans">
+                {overallStatus.label}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono">
@@ -227,6 +229,13 @@ export const LiveSensors = () => {
           </div>
         </div>
 
+        {lastVerificationAt && (
+          <div role="status" className="flex flex-wrap items-center gap-2 text-xs text-amber-900">
+            <Badge variant="warning" size="xs">TEST PACKET (SIMULATED)</Badge>
+            Received at {formatTimestamp(lastVerificationAt)}. Live readings and alerts are unchanged.
+          </div>
+        )}
+
         {/* Waiting for Data Pending Banner (When in Live Mode with No Broadcast Yet) */}
         {liveEmpty && !liveLoading && (
           <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -237,7 +246,7 @@ export const LiveSensors = () => {
                   Waiting for hardware data — no readings received yet.
                 </div>
                 <div className="text-slate-600 font-sans mt-0.5">
-                  Connected to Realtime Database endpoint <code className="text-sky-700 bg-sky-100/70 px-1 py-0.5 rounded font-mono">/devices/ANVESHAK-ESP32-01/latest</code>. Awaiting live sensor broadcast from physical ESP32 hardware.
+                  Send a simulated packet to check delivery through the local server or Firebase.
                 </div>
               </div>
             </div>
@@ -246,7 +255,7 @@ export const LiveSensors = () => {
               <button
                 onClick={handleSendTestPacket}
                 className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold transition-colors shadow-sm text-xs"
-                title="Write a simulated verification frame to test Firebase connectivity"
+                title="Check telemetry delivery with a simulated packet"
               >
                 [Test Only] Write Verification Packet
               </button>
@@ -691,11 +700,11 @@ export const LiveSensors = () => {
             <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
               <div>
                 <div className="font-bold text-slate-900 flex items-center gap-2">
-                  <span>Firebase Connection Test Tool</span>
+                  <span>Telemetry Connection Test</span>
                   <Badge variant="outline" size="xs">TEST ONLY</Badge>
                 </div>
                 <div className="text-slate-500 text-[11px] mt-0.5">
-                  Writes a synthetic test frame marked as <code className="text-amber-700 bg-amber-50 px-1 py-0.5 rounded font-mono">isSimulated: true</code> to verify Firebase listeners. Never treated as real hardware.
+                  Sends a simulated packet through the local server or Firebase without updating live readings or alerts.
                 </div>
               </div>
 

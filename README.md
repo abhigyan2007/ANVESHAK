@@ -184,6 +184,23 @@ Open `http://localhost:5173`.
 
 ### Dashboard diagnostics and sensor availability
 
+Use **Write Verification Packet** to check delivery without a helmet. The dashboard shows a **TEST PACKET (SIMULATED)** receipt. It keeps waiting for hardware until a live packet arrives. If you already have a live reading, a test leaves that reading, its heartbeat and the alert log unchanged.
+
+For HTTP tests, send `"isSimulated": true` in the JSON body. The server still publishes the tagged packet to the stream and latest snapshot for verification. Test packets have separate risk histories and stay out of the hardware archive. Unmarked packets count as live input.
+
+<details>
+<summary>Verify the dashboard with no hardware connected</summary>
+
+With the local server running, send one verification packet. Older versions could show a hardware connection for this test.
+
+![Previous behavior showing a real hardware feed after a test](docs/verification-before.png)
+
+The test receipt should appear while the device is still waiting for data.
+
+![Verification receipt with hardware readings still pending](docs/verification-after.png)
+
+</details>
+
 The Device Diagnostics page reports the ESP32 heartbeat separately from individual sensor telemetry. MQ-2 is marked **DATA RECEIVED** only when a finite raw ADC or ppm value is present; MPU-6050 is marked **DATA RECEIVED** only when all three acceleration axes are present. Missing values are shown as **NO READING**, while display and SOS-button electrical health remain **NOT REPORTED** because the current telemetry packet does not include hardware acknowledgements for those peripherals.
 
 Use **Check Telemetry** to print a software-side summary of the latest packet. This is not an I2C/GPIO probe and cannot certify that a physical sensor or peripheral is functioning. The page displays unavailable values as `--` rather than substituting zeros or example measurements.

@@ -306,8 +306,10 @@ function processTelemetry(payload, sourceOverride = 'hardware') {
     riskScore: sanitizedPacket.ai?.riskScore ?? null,
     source,
   };
-  recentHistory.push(historyEntry);
-  if (recentHistory.length > 100) recentHistory.shift();
+  if (!isSimulated) {
+    recentHistory.push(historyEntry);
+    if (recentHistory.length > 100) recentHistory.shift();
+  }
 
   // 2. Real-time broadcast to connected web UI clients (Zero Latency)
   const sseMsg = `data: ${JSON.stringify(sanitizedPacket)}\n\n`;
@@ -326,7 +328,7 @@ function processTelemetry(payload, sourceOverride = 'hardware') {
       db.ref(`devices/${deviceId}/latest`).set(sanitizedPacket).catch((err) => {
         console.warn('[FIREBASE RTDB WRITE SKIPPED]', err.message);
       });
-      db.ref(`devices/${deviceId}/history`).push(historyEntry).catch(() => {});
+      if (!isSimulated) db.ref(`devices/${deviceId}/history`).push(historyEntry).catch(() => {});
     }
   } catch (fbErr) {
     console.warn('[FIREBASE SKIP]', fbErr.message);
